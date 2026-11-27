@@ -206,17 +206,23 @@ public struct LiveCanvas<Content: View, OverlayContent: View, ClipShape: View, V
             .frame(width: frameW, height: frameH)
             .ignoresSafeArea())
         
-        let view = controller.view
-        let targetSize = controller.view.intrinsicContentSize
-        view?.bounds = CGRect(origin: .zero, size: targetSize)
-        view?.backgroundColor = .clear
-        
+        // An exported image has no device safe area. Lay out the host at the
+        // requested canvas bounds before asking UIKit to draw its hierarchy.
+        if #available(iOS 16.4, *) {
+            controller.safeAreaRegions = []
+        }
+        let view = controller.view!
+        view.bounds = CGRect(x: 0, y: 0, width: frameW, height: frameH)
+        view.backgroundColor = .clear
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
+
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         
         let renderer = UIGraphicsImageRenderer(size: size, format: format)
         return renderer.image { _ in
-            view?.drawHierarchy(in: controller.view.bounds, afterScreenUpdates: true)
+            view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
         }
     }
 }
